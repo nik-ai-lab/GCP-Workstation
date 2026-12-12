@@ -1,0 +1,78 @@
+#cloud-config
+package_update: true
+package_upgrade: false
+
+packages:
+  - git
+  - tmux
+  - curl
+  - jq
+  - htop
+  - unzip
+  - ca-certificates
+  - gnupg
+  - docker.io
+%{ if install_ai_tools ~}
+  - python3-pip
+  - python3-venv
+%{ endif ~}
+%{ for pkg in additional_packages ~}
+  - ${pkg}
+%{ endfor ~}
+
+write_files:
+  - path: /etc/motd
+    permissions: "0644"
+    owner: root:root
+    content: |
+      ==========================================================
+       GCP Workstation: ${workstation_name} (${environment})
+       Idle Auto-Shutdown: ${idle_timeout_minutes} minutes
+       Keepalive: sudo touch /var/run/workstation-keepalive
+      ==========================================================
+
+  - path: /usr/local/bin/workstation-idle-shutdown.sh
+    permissions: "0755"
+    owner: root:root
+    content: |
+      ${indent(6, chomp(idle_shutdown_script))}
+
+  - path: /etc/systemd/system/workstation-idle-shutdown.service
+    permissions: "0644"
+    owner: root:root
+    content: |
+      [Unit]
+      Description=GCP Workstation Idle Auto-Shutdown Watchdog
+      After=network.target
+
+      [Service]
+      Type=oneshot
+      ExecStart=/usr/local/bin/workstation-idle-shutdown.sh
+
+  - path: /etc/systemd/system/workstation-idle-shutdown.timer
+    permissions: "0644"
+    owner: root:root
+    content: |
+      [Unit]
+      Description=Run GCP Workstation Idle Watchdog every 5 minutes
+
+      [Timer]
+      OnBootSec=5min
+      OnUnitActiveSec=5min
+      Unit=workstation-idle-shutdown.service
+
+      [Install]
+      WantedBy=timers.target
+
+runcmd:
+  - systemctl enable --now docker || true
+  - systemctl daemon-reload
+%{ if idle_timeout_minutes > 0 ~}
+  - systemctl enable --now workstation-idle-shutdown.timer
+%{ endif ~}
+%{ if is_gpu && install_ai_tools ~}
+  - |
+    if ! command -v nvidia-smi >/dev/null 2>&1; then
+      logger -t workstation-init "GPU workstation booted without NVIDIA driver preinstalled; install ubuntu-drivers or CUDA toolkit if needed."
+    fi
+%{ endif ~}

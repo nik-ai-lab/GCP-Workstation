@@ -1,0 +1,92 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+IDLE_TIMEOUT_MINUTES=${idle_timeout_minutes}
+GRACE_PERIOD_MINUTES=${grace_period_minutes}
+CPU_THRESHOLD=${idle_cpu_threshold_percent}
+GPU_THRESHOLD=${idle_gpu_threshold_percent}
+
+STATE_FILE="/var/run/workstation-idle-since"
+KEEPALIVE_FILE="/var/run/workstation-keepalive"
+LOG_TAG="workstation-idle"
+
+log() {
+  logger -t "$LOG_TAG" "$1"
+}
+
+reset_idle_timer() {
+  rm -f "$STATE_FILE"
+}
+
+if [ "$IDLE_TIMEOUT_MINUTES" -le 0 ]; then
+  exit 0
+fi
+
+# 1. Escape hatch: manual keepalive sentinel file
+if [ -e "$KEEPALIVE_FILE" ]; then
+  reset_idle_timer
+  exit 0
+fi
+
+# 2. Boot grace period check
+UPTIME_SECONDS=$(awk '{print int($1)}' /proc/uptime)
+GRACE_SECONDS=$((GRACE_PERIOD_MINUTES * 60))
+if [ "$UPTIME_SECONDS" -lt "$GRACE_SECONDS" ]; then
+  reset_idle_timer
+  exit 0
+fi
+
+# 3. Active interactive SSH / pts / tunnel sessions check
+if who -s | grep -q . || pgrep -f "sshd: .*@" >/dev/null 2>&1; then
+  reset_idle_timer
+  exit 0
+fi
+
+# 4. CPU utilization check (2-second /proc/stat delta)
+read_cpu_stat() {
+  awk '/^cpu / {idle=$5+$6; total=0; for(i=2;i<=NF;i++) total+=$i; print idle, total}' /proc/stat
+}
+read -r IDLE1 TOTAL1 <<< "$(read_cpu_stat)"
+sleep 2
+read -r IDLE2 TOTAL2 <<< "$(read_cpu_stat)"
+
+CPU_PCT=$(awk -v i1="$IDLE1" -v t1="$TOTAL1" -v i2="$IDLE2" -v t2="$TOTAL2" 'BEGIN {
+  dt = t2 - t1;
+  di = i2 - i1;
+  if (dt <= 0) { print 0 } else { printf "%d", ((dt - di) * 100) / dt }
+}')
+
+if [ "$CPU_PCT" -ge "$CPU_THRESHOLD" ]; then
+  reset_idle_timer
+  exit 0
+fi
+
+# 5. GPU utilization check (if NVIDIA GPU driver is installed)
+if command -v nvidia-smi >/dev/null 2>&1; then
+  GPU_PCT=$(nvidia-smi --query-gpu=utilization.gpu --format=csv,noheader,nounits 2>/dev/null | awk 'BEGIN{max=0} {if($1+0 > max) max=$1+0} END{printf "%d", max}')
+  if [ "$GPU_PCT" -ge "$GPU_THRESHOLD" ]; then
+    reset_idle_timer
+    exit 0
+  fi
+fi
+
+# System is currently idle; record or evaluate idle duration
+NOW_EPOCH=$(date +%s)
+if [ ! -f "$STATE_FILE" ]; then
+  echo "$NOW_EPOCH" > "$STATE_FILE"
+  log "Workstation entered idle state (timeout=$${IDLE_TIMEOUT_MINUTES}m, cpu=$${CPU_PCT}%)."
+  exit 0
+fi
+
+IDLE_SINCE=$(cat "$STATE_FILE" 2>/dev/null || echo "$NOW_EPOCH")
+if ! [[ "$IDLE_SINCE" =~ ^[0-9]+$ ]]; then
+  echo "$NOW_EPOCH" > "$STATE_FILE"
+  exit 0
+fi
+
+IDLE_MINUTES=$(( (NOW_EPOCH - IDLE_SINCE) / 60 ))
+if [ "$IDLE_MINUTES" -ge "$IDLE_TIMEOUT_MINUTES" ]; then
+  log "Idle timeout reached ($${IDLE_MINUTES}m >= $${IDLE_TIMEOUT_MINUTES}m, cpu=$${CPU_PCT}%). Powering off VM."
+  rm -f "$STATE_FILE"
+  systemctl poweroff
+fi

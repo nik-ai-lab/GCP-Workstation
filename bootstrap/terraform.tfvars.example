@@ -1,0 +1,10 @@
+project_id        = "my-gcp-project-id"
+region            = "us-central1"
+state_bucket_name = "my-gcp-project-id-tfstate"
+enable_ai_apis    = true
+
+labels = {
+  managed_by  = "terraform"
+  purpose     = "tfstate"
+  cost_center = "engineering"
+}

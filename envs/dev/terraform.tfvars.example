@@ -1,0 +1,17 @@
+project_id = "my-gcp-project-id"
+region     = "us-central1"
+zone       = "us-central1-a"
+
+name_prefix = "ws-dev"
+owner       = "alice"
+cost_center = "engineering"
+
+workstation_users = [
+  "user:alice@example.com",
+]
+
+workload_profile     = "cpu-light"
+use_spot             = true
+idle_timeout_minutes = 30
+vm_stop_schedule     = "0 20 * * *"
+time_zone            = "America/Los_Angeles"

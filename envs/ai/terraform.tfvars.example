@@ -1,0 +1,17 @@
+project_id = "my-gcp-project-id"
+region     = "us-central1"
+zone       = "us-central1-a"
+
+name_prefix = "ws-ai"
+owner       = "alice"
+cost_center = "ai-rnd"
+
+workstation_users = [
+  "user:alice@example.com",
+]
+
+workload_profile     = "ai-l4"
+use_spot             = true
+idle_timeout_minutes = 45
+vm_stop_schedule     = "0 22 * * *"
+time_zone            = "America/Los_Angeles"
