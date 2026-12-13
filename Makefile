@@ -23,6 +23,7 @@ validate: ## Initialize (backend=false) and validate bootstrap, modules, and env
 	done
 
 test: ## Run native Terraform tests (mocked providers)
+	$(TF) init -backend=false -input=false
 	$(TF) test -test-directory=tests
 
 lint: ## Run TFLint across the repository
