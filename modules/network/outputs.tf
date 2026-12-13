@@ -19,8 +19,8 @@ output "subnetwork_name" {
 }
 
 output "nat_router_name" {
-  description = "Name of the Cloud Router created for Cloud NAT, or null when create_network is false."
-  value       = var.create_network ? google_compute_router.this[0].name : null
+  description = "Name of the Cloud Router created for Cloud NAT, or null when Cloud NAT is disabled."
+  value       = var.create_network && var.enable_cloud_nat ? google_compute_router.this[0].name : null
 }
 
 output "iap_firewall_rule_name" {

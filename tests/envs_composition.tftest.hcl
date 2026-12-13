@@ -58,3 +58,37 @@ run "prod_environment_plan" {
     error_message = "Expected prod environment SSH output to enforce IAP tunneling."
   }
 }
+
+run "free_environment_plan" {
+  command = plan
+
+  module {
+    source = "./envs/free"
+  }
+
+  assert {
+    condition     = output.instance_name == "ws-free"
+    error_message = "Expected free environment instance name to be ws-free."
+  }
+
+  assert {
+    condition     = strcontains(output.iap_ssh_command, "--tunnel-through-iap")
+    error_message = "Expected free environment SSH output to enforce IAP tunneling."
+  }
+}
+
+run "free_environment_rejects_non_free_tier_region" {
+  command = plan
+
+  module {
+    source = "./envs/free"
+  }
+
+  variables {
+    region = "europe-west1"
+  }
+
+  expect_failures = [
+    var.region,
+  ]
+}

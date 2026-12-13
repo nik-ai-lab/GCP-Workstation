@@ -47,7 +47,7 @@ resource "google_compute_subnetwork" "this" {
 }
 
 resource "google_compute_router" "this" {
-  count = var.create_network ? 1 : 0
+  count = var.create_network && var.enable_cloud_nat ? 1 : 0
 
   name    = "${var.name_prefix}-router"
   project = var.project_id
@@ -56,7 +56,7 @@ resource "google_compute_router" "this" {
 }
 
 resource "google_compute_router_nat" "this" {
-  count = var.create_network ? 1 : 0
+  count = var.create_network && var.enable_cloud_nat ? 1 : 0
 
   name                               = "${var.name_prefix}-nat"
   project                            = var.project_id

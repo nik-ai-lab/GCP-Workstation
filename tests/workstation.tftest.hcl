@@ -110,3 +110,44 @@ run "invalid_idle_timeout_rejected" {
     var.idle_timeout_minutes,
   ]
 }
+
+run "free_tier_workstation_configuration" {
+  command = plan
+
+  module {
+    source = "./modules/workstation"
+  }
+
+  variables {
+    environment           = "free"
+    workload_profile      = "free-tier"
+    use_spot              = false
+    idle_timeout_minutes  = 0
+    install_base_packages = false
+  }
+
+  assert {
+    condition     = google_compute_instance.this.machine_type == "e2-micro"
+    error_message = "Expected free-tier profile to resolve to e2-micro."
+  }
+
+  assert {
+    condition     = google_compute_instance.this.boot_disk[0].initialize_params[0].type == "pd-standard" && google_compute_instance.this.boot_disk[0].initialize_params[0].size == 30
+    error_message = "Expected free-tier profile to use 30 GB pd-standard boot disk."
+  }
+
+  assert {
+    condition     = google_compute_instance.this.scheduling[0].provisioning_model == "STANDARD" && google_compute_instance.this.scheduling[0].preemptible == false
+    error_message = "Expected free-tier VM to use STANDARD non-preemptible scheduling."
+  }
+
+  assert {
+    condition     = length(google_compute_instance.this.network_interface[0].access_config) == 0
+    error_message = "Free-tier workstation must not have an external IP."
+  }
+
+  assert {
+    condition     = strcontains(google_compute_instance.this.metadata["user-data"], "package_update: false")
+    error_message = "Expected cloud-init user-data to skip apt package updates when install_base_packages is false."
+  }
+}

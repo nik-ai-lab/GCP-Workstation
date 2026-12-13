@@ -1,10 +1,10 @@
 SHELL := /bin/bash
 TF ?= terraform
-ENVS := dev ai prod
+ENVS := dev ai prod free
 MODULES := network iam finops workstation
 ALL_DIRS := bootstrap $(addprefix modules/,$(MODULES)) $(addprefix envs/,$(ENVS))
 
-.PHONY: help fmt fmt-check validate test lint security check ssh-dev ssh-ai ssh-prod start-% stop-%
+.PHONY: help fmt fmt-check validate test lint security check ssh-dev ssh-ai ssh-prod ssh-free start-% stop-%
 
 help: ## Show available targets
 	@grep -E '^[a-zA-Z0-9_%-]+:.*?## .*$$' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-18s\033[0m %s\n", $$1, $$2}'
@@ -43,6 +43,9 @@ ssh-ai: ## Connect to ai workstation via IAP
 
 ssh-prod: ## Connect to prod workstation via IAP
 	@cd envs/prod && eval "$$($(TF) output -raw iap_ssh_command)"
+
+ssh-free: ## Connect to free tier workstation via IAP
+	@cd envs/free && eval "$$($(TF) output -raw iap_ssh_command)"
 
 start-%: ## Start a stopped workstation (e.g. make start-dev)
 	@cd envs/$* && eval "$$($(TF) output -raw start_command)"

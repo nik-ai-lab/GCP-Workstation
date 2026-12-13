@@ -25,7 +25,13 @@ variable "name_prefix" {
 }
 
 variable "create_network" {
-  description = "When true, creates a dedicated VPC, private subnet, Cloud Router, and Cloud NAT. When false, uses existing_network_self_link and existing_subnetwork_self_link."
+  description = "When true, creates a dedicated VPC, private subnet, and optional Cloud Router/Cloud NAT. When false, uses existing_network_self_link and existing_subnetwork_self_link."
+  type        = bool
+  default     = true
+}
+
+variable "enable_cloud_nat" {
+  description = "When true (and create_network is true), creates a Cloud Router and Cloud NAT for outbound internet access. Set false to avoid Cloud NAT charges."
   type        = bool
   default     = true
 }

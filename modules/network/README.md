@@ -26,7 +26,8 @@ module "network" {
 | `region` | GCP region for subnetwork and Cloud NAT | `string` | — | yes |
 | `name_prefix` | Prefix for created resource names | `string` | — | yes |
 | `network_project_id` | Optional Shared VPC host project ID | `string` | `null` | no |
-| `create_network` | Create VPC, subnet, Cloud Router, and Cloud NAT | `bool` | `true` | no |
+| `create_network` | Create VPC, subnet, and optional Cloud Router / Cloud NAT | `bool` | `true` | no |
+| `enable_cloud_nat` | Create Cloud Router and Cloud NAT when `create_network = true` | `bool` | `true` | no |
 | `subnet_cidr` | IPv4 CIDR block for created subnet | `string` | `"10.10.0.0/24"` | no |
 | `enable_flow_logs` | Enable VPC Flow Logs on created subnet | `bool` | `true` | no |
 | `flow_logs_sampling` | Flow log sampling rate (`0.0`–`1.0`) | `number` | `0.5` | no |
@@ -46,6 +47,6 @@ module "network" {
 | `subnetwork_self_link` | Self link of the active subnetwork |
 | `network_name` | Name of created VPC (`null` if brownfield) |
 | `subnetwork_name` | Name of created subnet (`null` if brownfield) |
-| `nat_router_name` | Name of Cloud Router (`null` if brownfield) |
+| `nat_router_name` | Name of Cloud Router (`null` if Cloud NAT disabled) |
 | `iap_firewall_rule_name` | Name of IAP firewall rule (`null` if disabled) |
 | `target_tags` | Network tags configured for IAP targeting |

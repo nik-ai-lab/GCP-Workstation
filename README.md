@@ -7,6 +7,7 @@ Modular, security-hardened, FinOps-optimized Terraform codebase to provision per
 - **Zero Public IP / IAP-Only Access**: Workstations have no external IP addresses. All SSH and IDE tunnels go through **Identity-Aware Proxy (IAP)** (`35.235.240.0/20`) with **OS Login** enforced (`enable-oslogin = "TRUE"`, `block-project-ssh-keys = "TRUE"`).
 - **Greenfield or Brownfield Networking**: Toggle `create_network = true` (private VPC, private subnet with Private Google Access, Cloud Router + Cloud NAT) or `create_network = false` (attach to an existing VPC or Shared VPC).
 - **Workload Profiles**:
+  - `free-tier`: `e2-micro` (non-preemptible), 30 GB `pd-standard` (GCP Always Free eligible in `us-central1`, `us-west1`, `us-east1`)
   - `cpu-light`: `e2-standard-2`, 50 GB `pd-balanced` (general CLI / coding)
   - `cpu-dev`: `e2-standard-4`, 100 GB `pd-balanced` (containers / heavier builds)
   - `ai-l4`: `g2-standard-4` + 1x NVIDIA L4 GPU, 150 GB `pd-balanced`
@@ -31,7 +32,8 @@ GCP-Workstation/
 ├── envs/
 │   ├── dev/                   # cpu-light, Spot, 30m idle shutdown
 │   ├── ai/                    # ai-l4 GPU, Spot, 45m GPU-aware idle shutdown
-│   └── prod/                  # cpu-dev, non-Spot, deletion protection, 120m idle
+│   ├── prod/                  # cpu-dev, non-Spot, deletion protection, 120m idle
+│   └── free/                  # free-tier e2-micro, non-Spot, 30 GB pd-standard, no Cloud NAT
 └── tests/                     # Native Terraform tests (*.tftest.hcl) with mock_provider
 ```
 
@@ -53,7 +55,7 @@ terraform init
 terraform apply
 ```
 
-### 2. Deploy an Environment (`dev`, `ai`, or `prod`)
+### 2. Deploy an Environment (`dev`, `ai`, `prod`, or `free`)
 
 ```bash
 cd envs/dev

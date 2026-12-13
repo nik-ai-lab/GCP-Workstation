@@ -1,4 +1,5 @@
 #cloud-config
+%{ if install_base_packages ~}
 package_update: true
 package_upgrade: false
 
@@ -19,6 +20,10 @@ packages:
 %{ for pkg in additional_packages ~}
   - ${pkg}
 %{ endfor ~}
+%{ else ~}
+package_update: false
+package_upgrade: false
+%{ endif ~}
 
 write_files:
   - path: /etc/motd
@@ -64,10 +69,13 @@ write_files:
       [Install]
       WantedBy=timers.target
 
+%{ if install_base_packages || idle_timeout_minutes > 0 || (is_gpu && install_ai_tools) ~}
 runcmd:
+%{ if install_base_packages ~}
   - systemctl enable --now docker || true
-  - systemctl daemon-reload
+%{ endif ~}
 %{ if idle_timeout_minutes > 0 ~}
+  - systemctl daemon-reload
   - systemctl enable --now workstation-idle-shutdown.timer
 %{ endif ~}
 %{ if is_gpu && install_ai_tools ~}
@@ -75,4 +83,5 @@ runcmd:
     if ! command -v nvidia-smi >/dev/null 2>&1; then
       logger -t workstation-init "GPU workstation booted without NVIDIA driver preinstalled; install ubuntu-drivers or CUDA toolkit if needed."
     fi
+%{ endif ~}
 %{ endif ~}

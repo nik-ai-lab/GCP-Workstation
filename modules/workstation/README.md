@@ -6,6 +6,7 @@ Provisions a hardened, zero-public-IP GCE workstation VM with selectable CPU/GPU
 
 | Profile | Machine Type | Accelerator | Default Disk | On Host Maintenance | Secure Boot Default |
 |---|---|---|---|---|---|
+| `free-tier` | `e2-micro` | None | 30 GB `pd-standard` | `MIGRATE` (or `TERMINATE` if Spot) | `true` |
 | `cpu-light` | `e2-standard-2` | None | 50 GB `pd-balanced` | `MIGRATE` (or `TERMINATE` if Spot) | `true` |
 | `cpu-dev` | `e2-standard-4` | None | 100 GB `pd-balanced` | `MIGRATE` (or `TERMINATE` if Spot) | `true` |
 | `ai-l4` | `g2-standard-4` | 1x `nvidia-l4` | 150 GB `pd-balanced` | `TERMINATE` | `false` |

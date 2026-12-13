@@ -88,3 +88,32 @@ run "brownfield_without_existing_links_fails" {
     terraform_data.existing_network_validation,
   ]
 }
+
+run "greenfield_network_without_cloud_nat" {
+  command = plan
+
+  module {
+    source = "./modules/network"
+  }
+
+  variables {
+    create_network   = true
+    enable_cloud_nat = false
+    subnet_cidr      = "10.40.0.0/24"
+  }
+
+  assert {
+    condition     = length(google_compute_network.this) == 1 && length(google_compute_subnetwork.this) == 1
+    error_message = "Expected VPC and subnet to be created when enable_cloud_nat is false."
+  }
+
+  assert {
+    condition     = length(google_compute_router.this) == 0 && length(google_compute_router_nat.this) == 0
+    error_message = "Expected zero Cloud Router and Cloud NAT resources when enable_cloud_nat is false."
+  }
+
+  assert {
+    condition     = output.nat_router_name == null
+    error_message = "Expected nat_router_name output to be null when enable_cloud_nat is false."
+  }
+}

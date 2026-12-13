@@ -19,12 +19,12 @@ variable "name" {
 }
 
 variable "environment" {
-  description = "Environment label for the workstation (e.g. 'dev', 'ai', 'prod')."
+  description = "Environment label for the workstation (e.g. 'dev', 'ai', 'prod', 'free')."
   type        = string
 
   validation {
-    condition     = contains(["dev", "ai", "prod", "staging", "sandbox"], var.environment)
-    error_message = "environment must be one of: dev, ai, prod, staging, sandbox."
+    condition     = contains(["dev", "ai", "prod", "staging", "sandbox", "free"], var.environment)
+    error_message = "environment must be one of: dev, ai, prod, staging, sandbox, free."
   }
 }
 
@@ -50,13 +50,13 @@ variable "cost_center" {
 }
 
 variable "workload_profile" {
-  description = "Predefined workstation hardware profile: 'cpu-light', 'cpu-dev', 'ai-l4', or 'ai-t4'."
+  description = "Predefined workstation hardware profile: 'free-tier', 'cpu-light', 'cpu-dev', 'ai-l4', or 'ai-t4'."
   type        = string
   default     = "cpu-light"
 
   validation {
-    condition     = contains(["cpu-light", "cpu-dev", "ai-l4", "ai-t4"], var.workload_profile)
-    error_message = "workload_profile must be one of: cpu-light, cpu-dev, ai-l4, ai-t4."
+    condition     = contains(["free-tier", "cpu-light", "cpu-dev", "ai-l4", "ai-t4"], var.workload_profile)
+    error_message = "workload_profile must be one of: free-tier, cpu-light, cpu-dev, ai-l4, ai-t4."
   }
 }
 
@@ -200,6 +200,12 @@ variable "idle_gpu_threshold_percent" {
     condition     = var.idle_gpu_threshold_percent >= 1 && var.idle_gpu_threshold_percent <= 95
     error_message = "idle_gpu_threshold_percent must be between 1 and 95."
   }
+}
+
+variable "install_base_packages" {
+  description = "Install baseline CLI and Docker packages during cloud-init (set false when outbound internet / Cloud NAT is disabled)."
+  type        = bool
+  default     = true
 }
 
 variable "install_ai_tools" {

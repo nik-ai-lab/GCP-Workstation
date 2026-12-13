@@ -1,5 +1,12 @@
 locals {
   profiles = {
+    free-tier = {
+      machine_type      = "e2-micro"
+      boot_disk_type    = "pd-standard"
+      boot_disk_size_gb = 30
+      guest_accelerator = null
+      is_gpu            = false
+    }
     cpu-light = {
       machine_type      = "e2-standard-2"
       boot_disk_type    = "pd-balanced"
@@ -57,13 +64,14 @@ locals {
   })
 
   cloud_init_user_data = templatefile("${path.module}/templates/cloud-init.yaml.tftpl", {
-    workstation_name     = var.name
-    environment          = var.environment
-    is_gpu               = local.is_gpu
-    install_ai_tools     = var.install_ai_tools
-    idle_timeout_minutes = var.idle_timeout_minutes
-    additional_packages  = var.additional_packages
-    idle_shutdown_script = local.idle_shutdown_script
+    workstation_name      = var.name
+    environment           = var.environment
+    is_gpu                = local.is_gpu
+    install_base_packages = var.install_base_packages
+    install_ai_tools      = var.install_ai_tools
+    idle_timeout_minutes  = var.idle_timeout_minutes
+    additional_packages   = var.additional_packages
+    idle_shutdown_script  = local.idle_shutdown_script
   })
 
   required_labels = {
